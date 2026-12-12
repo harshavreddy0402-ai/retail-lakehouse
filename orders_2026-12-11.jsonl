@@ -1,0 +1,8 @@
+{"order_line_id":"L002","order_id":"O102","customer_id":"C002","product_id":"P02","region":"TX","quantity":"2","unit_price":"80.00","status":"COMPLETED","ordered_at":"2026-12-10T11:00:00Z","updated_at":"2026-12-11T08:00:00Z"}
+{"order_line_id":"L004","order_id":"O104","customer_id":"C004","product_id":"P03","region":"TX","quantity":"1","unit_price":"120.00","status":"RETURNED","ordered_at":"2026-12-10T13:00:00Z","updated_at":"2026-12-11T09:00:00Z"}
+{"order_line_id":"L003","order_id":"O103","customer_id":"C003","product_id":"P01","region":"CA","quantity":"3","unit_price":"25.00","status":"COMPLETED","ordered_at":"2026-12-10T12:00:00Z","updated_at":"2026-12-10T12:01:00Z"}
+{"order_line_id":"L008","order_id":"O108","customer_id":"C008","product_id":"P01","region":"TX","quantity":"4","unit_price":"25.00","status":"COMPLETED","ordered_at":"2026-12-11T12:00:00Z","updated_at":"2026-12-11T12:01:00Z"}
+{"order_line_id":"L009","order_id":"O109","customer_id":"C009","product_id":"P03","region":"CA","quantity":"2","unit_price":"120.00","status":"COMPLETED","ordered_at":"2026-12-11T13:00:00Z","updated_at":"2026-12-11T13:01:00Z"}
+{"order_line_id":"L010","order_id":"O110","customer_id":"C010","product_id":"P03","region":"TX","quantity":"1","unit_price":"120.00","status":"UNKNOWN","ordered_at":"2026-12-11T13:00:00Z","updated_at":"2026-12-11T13:01:00Z"}
+{"order_line_id":"L011","order_id":"O111","customer_id":"C011","product_id":"P01","region":"NY","quantity":"1","unit_price":"25.00","status":"COMPLETED","ordered_at":"not-a-date","updated_at":"2026-12-11T13:01:00Z"}
+{broken-json
