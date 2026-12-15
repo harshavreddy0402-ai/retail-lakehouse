@@ -1,5 +1,10 @@
 # Retail Sales Lakehouse
 
+## Interactive analytics application
+
+Launch the full multi-page workspace with `python3 portal.py`, then open http://127.0.0.1:8771. See [PORTAL.md](PORTAL.md) for setup, data sources, and controls.
+
+
 An independent portfolio project demonstrating a practical batch data engineering workflow with PySpark, Spark SQL and Delta Lake. The synthetic retail data simulates order corrections, returns, duplicate events and invalid records.
 
 ## Architecture
@@ -28,7 +33,7 @@ flowchart LR
 - Python, Apache Spark / PySpark, Spark SQL
 - Delta Lake storage; a Parquet option for local development
 - Databricks-compatible notebook and volume paths
-- Automated integration tests via Python unittest
+- Automated integration tests via Python unittest and GitHub Actions
 
 ## Local quickstart
 
@@ -40,7 +45,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 export SPARK_LOCAL_IP=127.0.0.1
 export PYSPARK_SUBMIT_ARGS="--master local[2] pyspark-shell"
-python pipeline.py --input . --output warehouse --format delta
+python -m src.pipeline --input data/raw --output warehouse --format delta
 ```
 
 For a local run without Delta JVM dependencies, use `--format parquet`. Use separate output folders when switching storage formats.
@@ -52,13 +57,13 @@ python -m unittest discover -v
 LAKEHOUSE_TEST_FORMAT=delta python -m unittest discover -v
 ```
 
-The default test suite uses real Spark and Parquet. The second command uses Delta Lake. The test suite can also run on GitHub Actions after a workflow is configured.
-Local verification: all four Spark integration tests passed in Parquet mode. Delta configuration is included, but its test could not start in the development environment because Maven dependency downloads were unavailable. Run the Delta suite locally with Maven connectivity or on compatible compute before treating Delta execution as verified.
+The default test suite uses real Spark and Parquet. The second command uses Delta Lake. The GitHub Actions workflow is designed to run the Delta suite on push and pull request.
+Local verification: all four Spark integration tests passed in Parquet mode. Delta configuration is included, but its test could not start in the development environment because Maven dependency downloads were unavailable. Run the Delta suite on GitHub or compatible Databricks compute before treating Delta execution as verified.
 
 ### Explore the output
 
 ```python
-from pipeline import build_session
+from src.pipeline import build_session
 
 spark = build_session("delta")
 spark.read.format("delta").load("warehouse/gold/daily_sales").createOrReplaceTempView("daily_sales")
@@ -68,7 +73,7 @@ spark.sql("SELECT * FROM quality_metrics").show()
 spark.stop()
 ```
 
-Additional reporting queries are in `reporting.sql`.
+Additional reporting queries are in `sql/reporting.sql`.
 
 ## Sample result
 
@@ -87,7 +92,7 @@ These are deterministic demonstration results for synthetic data, not employer o
 ## Databricks deployment walkthrough
 
 1. Import the repository into a Databricks Git folder and open `databricks_demo.py` as a notebook. Attach compute with Spark 3.5 / compatible Delta Lake support (for example, a compatible Databricks Runtime). Do not install a second copy of Spark on Databricks.
-2. Create or select a Unity Catalog volume where you have read/write permission, or use an appropriately configured storage location. Upload the two included `orders_*.jsonl` files to the raw input directory.
+2. Create or select a Unity Catalog volume where you have read/write permission, or use an appropriately configured storage location. Upload the two directories inside `data/raw`, preserving their contents.
 3. Update the notebook widgets for the raw input and a separate output folder. The notebook imports the reusable module from the Git folder; if necessary, add the repository root to Python's module search path.
 4. Run the notebook and inspect the sales and quarantine tables. To schedule it, use a Databricks Job with the same input and output parameters.
 5. Use the verified output as a data source for a SQL report or BI tool. No actual cloud account, cloud deployment or dashboard is required for the local example.
@@ -104,4 +109,4 @@ Azure and AWS are deployment targets, not claims of completed deployment: config
 - No real customer data or employer code is included. This is a personal demonstration built with AI assistance; review and run it before presenting it in interviews.
 - For scale, an incremental Delta MERGE, orchestration, monitoring, access controls, schema evolution policies and partition/compaction strategy would be logical next steps.
 
-See [data dictionary](data_dictionary.md) for the input and output contracts.
+See [data dictionary](docs/data_dictionary.md) for the input and output contracts.
