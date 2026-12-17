@@ -1,4 +1,21 @@
 # Retail Sales Lakehouse
+ 
+## Investigate record quality
+
+Run `python3 portal.py` and open [Key audit](http://127.0.0.1:8771/?page=audit).
+The audit checks **order_line_id** in the orders snapshot, not the entire upstream history.
+Open **Replay lab** to compare a retry, a conflicting update and an incomplete key without changing source data.
+Run `python3 -m unittest test_key_audit` to verify the rules.
+
+```mermaid
+flowchart LR
+    A[orders snapshot] --> B{Complete key?}
+    B -->|No| C[Missing key]
+    B -->|Yes| D{Seen before?}
+    D -->|No| E[Keep reference]
+    D -->|Yes| F[Compare fields]
+    F --> G[Replay or conflict]
+```
 
 ## Interactive analytics application
 

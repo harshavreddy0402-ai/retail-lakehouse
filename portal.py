@@ -121,10 +121,58 @@ def handler(app):
             if p.get("export")=="csv":self.send_header("Content-Disposition",f'attachment; filename="{key}.csv"')
             self.end_headers();self.wfile.write(body)
     return Handler
+
+def inspect_keys(rows, keys):
+    """Keep the first observation as evidence, not as an automatic winner."""
+    seen, issues = {}, []
+    for position, row in enumerate(rows, 1):
+        # Trim padding, but keep leading zeroes and case in business IDs.
+        key = tuple(str(row[k]).strip() if row.get(k) is not None else "" for k in keys)
+        first, fields = None, []
+        if not all(key):
+            reason = "Missing key"
+            fields = [k for k, part in zip(keys, key) if not part]
+        elif key in seen:
+            first, prior = seen[key]
+            fields = sorted(k for k in prior.keys() | row.keys() if prior.get(k) != row.get(k))
+            reason = "Conflict" if fields else "Replay"
+        else:
+            seen[key] = position, row
+            continue
+        issues.append(dict(record=position, issue=reason, identity=" / ".join(key),
+                           first_seen=first, fields=", ".join(fields)))
+    return issues
+
+
+def add_audit(app, source, keys):
+    pages = app["pages"]
+    dataset = pages[source]
+    rows = dataset["rows"]
+    issues = inspect_keys(rows, keys)
+    columns = ["record", "issue", "identity", "first_seen", "fields"]
+    counts = Counter(r["issue"] for r in issues)
+    pages["audit"] = page("Key audit", dataset["title"] + " · Key: " + " + ".join(keys),
+        [("Rows inspected", len(rows)), ("Missing keys", counts["Missing key"]),
+         ("Exact replays", counts["Replay"]), ("Conflicts", counts["Conflict"])],
+        issues, ["issue"], columns=columns, notes=[
+            ("How to investigate", "Record numbers refer to the original snapshot before filtering. Compare conflicts with the first observation before choosing a version. No rows are removed.")])
+
+    # Work on a separate fixture: never inject a bad row into the source or its KPIs.
+    original = {k: "A" for k in keys}
+    original["revision"] = 1
+    sample = [original, original.copy(), dict(original, revision=2),
+              {**original, keys[-1]: " "}]
+    pages["lab"] = page("Replay lab", "Simulation only · One original row followed by three faulty inputs.",
+        rows=inspect_keys(sample, keys), filters=["issue"], columns=columns,
+        notes=[("Replay", "An identical retry should not be counted twice."),
+               ("Conflict", "Revision changed from 1 to 2. Check source ordering before updating."),
+               ("Missing key", "A blank identifier cannot safely be matched. Request a corrected record.")])
+    return app
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument("--port",type=int,default=PORT)
     if "configure_args" in globals():configure_args(ap)
-    args=ap.parse_args();app=load_project(args)
+    args=ap.parse_args();app=add_audit(load_project(args), "orders", ["order_line_id"])
     server=ThreadingHTTPServer(("127.0.0.1",args.port),handler(app))
     print(f'{app["name"]}: http://127.0.0.1:{args.port}',flush=True)
     try:server.serve_forever()
