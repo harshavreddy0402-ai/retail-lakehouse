@@ -1,5 +1,11 @@
 # Retail Sales Lakehouse
- 
+
+## Return exposure
+
+Open [Return exposure](http://127.0.0.1:8771/?page=analysis) after starting the portal below.
+Returned value uses line price, not a confirmed refund. Rates exclude cancelled lines. The chart summarizes the snapshot; filters narrow the table and CSV export.
+Run `python3 -m unittest test_decisions test_key_audit` for regression checks.
+
 ## Investigate record quality
 
 Run `python3 portal.py` and open [Key audit](http://127.0.0.1:8771/?page=audit).

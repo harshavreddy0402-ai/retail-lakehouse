@@ -144,6 +144,31 @@ def inspect_keys(rows, keys):
     return issues
 
 
+
+def decision_rows(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row["product_id"]].append(row)
+    for product, lines in groups.items():
+        # Cancelled lines never entered the fulfilled population.
+        fulfilled = [r for r in lines if r["status"] in ("COMPLETED", "RETURNED")]
+        returns = [r for r in fulfilled if r["status"] == "RETURNED"]
+        value = sum((Decimal(str(r["unit_price"])) * r["quantity"] for r in returns), Decimal(0))
+        yield dict(product_id=product, fulfilled_lines=len(fulfilled), returned_lines=len(returns),
+                   return_rate=pct(len(returns), len(fulfilled)), returned_value=value)
+
+
+def add_analysis(app):
+    pages = app["pages"]
+    decisions = list(decision_rows(pages["orders"]["rows"]))
+    pages["analysis"] = page("Return exposure",
+        "Returned value uses line price, not a confirmed refund. Rates exclude cancelled lines.", rows=decisions, filters=["product_id"],
+        charts=[chart("returned value by product id (up to 15 groups)",
+                      agg(decisions, "product_id", "returned_value"), "money")])
+
+    return app
+
+
 def add_audit(app, source, keys):
     pages = app["pages"]
     dataset = pages[source]
@@ -172,7 +197,7 @@ def add_audit(app, source, keys):
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument("--port",type=int,default=PORT)
     if "configure_args" in globals():configure_args(ap)
-    args=ap.parse_args();app=add_audit(load_project(args), "orders", ["order_line_id"])
+    args=ap.parse_args();app=add_audit(add_analysis(load_project(args)), "orders", ["order_line_id"])
     server=ThreadingHTTPServer(("127.0.0.1",args.port),handler(app))
     print(f'{app["name"]}: http://127.0.0.1:{args.port}',flush=True)
     try:server.serve_forever()
